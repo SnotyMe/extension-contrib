@@ -54,5 +54,8 @@ tasks.shadowJar {
 }
 
 tasks.register("version") {
-	println(version)
+	val v = project.version
+	doLast {
+		println(v)
+	}
 }
