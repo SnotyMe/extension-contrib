@@ -1,7 +1,7 @@
 package me.snoty.contrib.node.autoscout.model
 
 import kotlinx.serialization.json.*
-import me.snoty.backend.schema.FieldDescription
+import me.snoty.extension.schema.FieldDescription
 
 data class AutoscoutSeller(
 	val contactName: String?,

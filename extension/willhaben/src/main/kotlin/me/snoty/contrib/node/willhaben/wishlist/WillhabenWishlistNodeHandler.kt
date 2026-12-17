@@ -1,21 +1,25 @@
 package me.snoty.contrib.node.willhaben.wishlist
 
 import kotlinx.serialization.Serializable
-import me.snoty.backend.schema.FieldDefaultValue
-import me.snoty.backend.schema.FieldDescription
-import me.snoty.backend.wiring.credential.CredentialRef
-import me.snoty.backend.wiring.credential.resolve
-import me.snoty.backend.wiring.credential.resolveOrNull
-import me.snoty.backend.wiring.data.NodeInput
-import me.snoty.backend.wiring.data.NodeOutput
-import me.snoty.backend.wiring.data.iterableStructOutput
-import me.snoty.backend.wiring.node.*
-import me.snoty.backend.wiring.node.metadata.NodeStereotype
 import me.snoty.contrib.node.willhaben.api.WillhabenAPI
 import me.snoty.contrib.node.willhaben.api.WillhabenCredentials
 import me.snoty.contrib.node.willhaben.api.dto.WillhabenListing
-import me.snoty.core.credential.ProxyCredential
-import me.snoty.core.node.NodeWithSettings
+import me.snoty.extension.credential.CredentialRef
+import me.snoty.extension.credential.impl.ProxyCredential
+import me.snoty.extension.credential.resolve
+import me.snoty.extension.credential.resolveOrNull
+import me.snoty.extension.data.NodeInput
+import me.snoty.extension.data.NodeOutput
+import me.snoty.extension.data.iterableStructOutput
+import me.snoty.extension.schema.FieldDefaultValue
+import me.snoty.extension.schema.FieldDescription
+import me.snoty.node.Icon
+import me.snoty.node.NodeHandleContext
+import me.snoty.node.NodeHandler
+import me.snoty.node.NodeSettings
+import me.snoty.node.NodeWithSettings
+import me.snoty.node.RegisterNode
+import me.snoty.node.metadata.NodeStereotype
 import org.koin.core.annotation.Single
 
 @Serializable
@@ -37,7 +41,7 @@ data class WillhabenWishlistSettings(
 )
 @Single
 class WillhabenWishlistNodeHandler(private val willhabenAPI: WillhabenAPI) : NodeHandler {
-	context(ctx: NodeHandleContext)
+	context(_: NodeHandleContext)
 	override suspend fun process(node: NodeWithSettings, input: NodeInput): NodeOutput {
 		val settings = node.settings as WillhabenWishlistSettings
 		val proxy = settings.proxy.resolveOrNull(node.userId)

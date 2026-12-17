@@ -13,8 +13,8 @@ import me.snoty.contrib.node.willhaben.api.dto.*
 import me.snoty.contrib.node.willhaben.utils.mapIf
 import me.snoty.contrib.utils.getOrThrow
 import me.snoty.contrib.utils.parseNextPageProps
-import me.snoty.core.credential.ProxyCredential
-import me.snoty.core.credential.withOptionalProxy
+import me.snoty.extension.credential.impl.ProxyCredential
+import me.snoty.extension.credential.impl.withOptionalProxy
 import org.koin.core.annotation.Single
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject

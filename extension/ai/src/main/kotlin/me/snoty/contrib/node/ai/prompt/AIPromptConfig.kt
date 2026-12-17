@@ -1,8 +1,8 @@
 package me.snoty.contrib.node.ai.prompt
 
-import me.snoty.backend.config.ConfigLoader
-import me.snoty.backend.config.load
 import me.snoty.contrib.node.ai.openai.client.OpenAIConfig
+import me.snoty.extension.config.ConfigLoader
+import me.snoty.extension.config.load
 import org.koin.core.annotation.Single
 
 data class AIPromptConfig(
@@ -18,4 +18,5 @@ data class AIPromptConfig(
 }
 
 @Single
-fun provideAIPromptConfig(configLoader: ConfigLoader): AIPromptConfig = configLoader.load(prefix = "ai.prompt")
+fun provideAIPromptConfig(configLoader: ConfigLoader): AIPromptConfig =
+	configLoader.load(prefix = "ai.prompt")

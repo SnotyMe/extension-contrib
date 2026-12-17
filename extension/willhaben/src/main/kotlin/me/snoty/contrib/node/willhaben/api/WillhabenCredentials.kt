@@ -1,9 +1,9 @@
 package me.snoty.contrib.node.willhaben.api
 
 import kotlinx.serialization.Serializable
-import me.snoty.backend.schema.FieldCensored
-import me.snoty.backend.wiring.credential.Credential
-import me.snoty.backend.wiring.credential.RegisterCredential
+import me.snoty.extension.credential.Credential
+import me.snoty.extension.credential.RegisterCredential
+import me.snoty.extension.schema.FieldCensored
 
 @Serializable
 @RegisterCredential("Willhaben")

@@ -15,8 +15,8 @@ dependencies {
 
 	val snotyVersion = libs.findVersion("snoty").get().displayName
 
-	compileOnly("me.snoty:api:$snotyVersion")
-	compileOnly("me.snoty:node-api:$snotyVersion")
+	// compileOnly("me.snoty:api:$snotyVersion")
+	compileOnly("me.snoty.extension:node-api:$snotyVersion")
 	if (project.name != "utils") {
 		implementation(project(":utils"))
 	}
@@ -24,7 +24,7 @@ dependencies {
 	ksp("me.snoty:plugin:$snotyVersion")
 
 	// compileOnly dependencies aren't part of the test classpath
-	testImplementation("me.snoty:api:${snotyVersion}")
+	testImplementation("me.snoty.extension:node-api:${snotyVersion}")
 }
 
 tasks.jar {
