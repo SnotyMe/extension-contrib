@@ -15,7 +15,6 @@ dependencies {
 
 	val snotyVersion = libs.findVersion("snoty").get().displayName
 
-	// compileOnly("me.snoty:api:$snotyVersion")
 	compileOnly("me.snoty.extension:node-api:$snotyVersion")
 	if (project.name != "utils") {
 		implementation(project(":utils"))
