@@ -1,1 +1,1 @@
-version = "5.0.0-alpha.4"
+version = "5.0.0-beta.1"
