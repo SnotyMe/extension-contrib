@@ -6,7 +6,7 @@ dependencyResolutionManagement {
 	}
 	versionCatalogs {
 		create("snoty") {
-			from("me.snoty:versions:0.7.0")
+			from("me.snoty:versions:0.11.0")
 		}
 	}
 }
