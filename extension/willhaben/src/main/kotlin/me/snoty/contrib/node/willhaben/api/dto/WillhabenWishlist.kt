@@ -3,8 +3,12 @@ package me.snoty.contrib.node.willhaben.api.dto
 typealias WillhabenWishlist = List<WillhabenListing>
 
 fun WillhabenListing.cleanTitleFromWishlist(): WillhabenListing {
-	val model = attributes["CAR_MODEL/MODEL_SPECIFICATION"]
-		?.firstOrNull()
+	val model =
+		attributes["CAR_MODEL/MODEL_SPECIFICATION"]
+			?.firstOrNull()
+		// Nutzfahrzeuge
+		?: attributes["VAN_MODEL/MODEL_SPECIFICATION"]
+			?.firstOrNull()
 		?: return this
 
 	// optional prefix containing the current status - observed for reserved listings
