@@ -1,8 +1,6 @@
 package me.snoty.contrib.node.willhaben.api
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.*
-import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -15,21 +13,28 @@ import me.snoty.contrib.utils.getOrThrow
 import me.snoty.contrib.utils.parseNextPageProps
 import me.snoty.extension.credential.impl.ProxyCredential
 import me.snoty.extension.credential.impl.withOptionalProxy
+import me.snoty.extension.error.fail
+import me.snoty.node.NodeHandleContext
+import me.snoty.node.logger
+import me.snoty.utils.http.isRedirect
 import org.koin.core.annotation.Single
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 interface WillhabenAPI {
+	context(ctx: NodeHandleContext)
 	suspend fun fetchListing(proxy: ProxyCredential?, url: String): WillhabenListing?
 
 	/**
 	 * @param cleanTitle whether to attempt to strip listing titles down to the actual names (without additional metadata)
 	 */
+	context(ctx: NodeHandleContext)
 	suspend fun fetchWishlist(proxy: ProxyCredential?, creds: WillhabenCredentials, cleanTitle: Boolean): List<WillhabenListing>
 
 	/**
 	 * @param query the search query (stuff after `/iad/`)
 	 */
+	context(ctx: NodeHandleContext)
 	suspend fun search(proxy: ProxyCredential?, query: String): List<WillhabenSearchResult>
 }
 
@@ -40,8 +45,7 @@ class WillhabenAPIImpl(private val httpClient: HttpClient) : WillhabenAPI, KoinC
 		followRedirects = false
 	}
 
-	val logger = KotlinLogging.logger {}
-
+	context(ctx: NodeHandleContext)
 	override suspend fun fetchListing(proxy: ProxyCredential?, url: String): WillhabenListing? {
 		var mappedUrl = parseWillhabenUrl(url)
 		if (
@@ -50,45 +54,44 @@ class WillhabenAPIImpl(private val httpClient: HttpClient) : WillhabenAPI, KoinC
 				!mappedUrl.segments.contains("d")
 				&& mappedUrl.segments.last() != "object"
 			)
-		) throw IllegalArgumentException("Not a listing URL: $url")
+		) fail("Not a Willhaben Listing URL: $url")
 
 		lateinit var response: HttpResponse
 
 		for (attempt in 0..3) {
-			try {
-				logger.debug { "Attempting to fetch $mappedUrl - attempt $attempt" }
-				response = noRedirectClient
-					.withOptionalProxy(proxy)
-					.get(mappedUrl)
-				break
-			} catch (redirect: RedirectResponseException) {
-				val location = redirect.response.headers[HttpHeaders.Location] ?: throw redirect
+			logger.trace("Attempting to fetch {} - attempt {}", mappedUrl, attempt)
+			response = noRedirectClient
+				.withOptionalProxy(proxy)
+				.get(mappedUrl)
 
-				if (location.contains("?fromExpiredAdId=")) {
-					logger.warn { "Listing $url is expired" }
+			when {
+				response.status.isSuccess() -> break
+				response.status.isBlocked() -> throw WillhabenBlockedException()
+				response.status.isExpired() -> {
+					logger.warn("Listing $url has expired")
 					return null
 				}
-				if (!location.contains("/d/")) throw IllegalArgumentException("Invalid redirect location: $location")
+				response.status.isRedirect() -> {
+					val location = response.headers[HttpHeaders.Location]
+						?: fail("Missing Willhaben Listing redirect location")
 
-				// redirect may be valid (/iad/object?adId=... -> /iad/.../d/...) - try the new URL
-				val newUrlBuilder = URLBuilder()
-				newUrlBuilder.protocol = URLProtocol.HTTPS
-				// since we manually follow the redirect, use WILLHABEN_HOST as the default
-				newUrlBuilder.host = WILLHABEN_HOST
-				// and override the path with the relative path gotten from the original request
-				newUrlBuilder.path(location)
-				val newUrl = newUrlBuilder.build()
-
-				logger.debug { "Redirected to $newUrl" }
-				mappedUrl = newUrl
-			} catch (ex: ClientRequestException) {
-				when (ex.response.status) {
-					HttpStatusCode.NotFound, HttpStatusCode.Gone -> {
-						logger.warn { "Listing $url is expired" }
+					if (location.contains("?fromExpiredAdId=")) {
+						logger.warn("Listing $url is expired")
 						return null
 					}
-					HttpStatusCode.Forbidden -> throw WillhabenBlockedException()
-					else -> throw WillhabenRequestException(ex)
+					if (!location.contains("/d/")) fail("Invalid Willhaben Listing redirect location: $location")
+
+					// redirect may be valid (/iad/object?adId=... -> /iad/.../d/...) - try the new URL
+					val newUrlBuilder = URLBuilder()
+					newUrlBuilder.protocol = URLProtocol.HTTPS
+					// since we manually follow the redirect, use WILLHABEN_HOST as the default
+					newUrlBuilder.host = WILLHABEN_HOST
+					// and override the path with the relative path gotten from the original request
+					newUrlBuilder.path(location)
+					val newUrl = newUrlBuilder.build()
+
+					logger.trace("Redirected to {}", newUrl)
+					mappedUrl = newUrl
 				}
 			}
 		}
@@ -99,17 +102,13 @@ class WillhabenAPIImpl(private val httpClient: HttpClient) : WillhabenAPI, KoinC
 		return advertDetails.parseListing(json)
 	}
 
+	context(ctx: NodeHandleContext)
 	override suspend fun fetchWishlist(proxy: ProxyCredential?, creds: WillhabenCredentials, cleanTitle: Boolean): WillhabenWishlist {
-		val response = try {
-			httpClient
-				.withOptionalProxy(proxy)
-				.getAuthenticated(WISHLIST_PATH, creds)
-		} catch (ex: ClientRequestException) {
-			when (ex.response.status) {
-				HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> throw WillhabenBlockedException()
-				else -> throw WillhabenRequestException(ex)
-			}
-		}
+		val response = httpClient
+			.withOptionalProxy(proxy)
+			.getAuthenticated(WISHLIST_PATH, creds)
+
+		if (response.status.isBlocked()) throw WillhabenBlockedException()
 
 		val props = response.parseNextPageProps(json)
 		val listings = props
@@ -124,6 +123,7 @@ class WillhabenAPIImpl(private val httpClient: HttpClient) : WillhabenAPI, KoinC
 		return listings
 	}
 
+	context(ctx: NodeHandleContext)
 	override suspend fun search(proxy: ProxyCredential?, query: String): List<WillhabenSearchResult> {
 		val url = URLBuilder().apply {
 			protocol = URLProtocol.HTTPS
@@ -131,16 +131,11 @@ class WillhabenAPIImpl(private val httpClient: HttpClient) : WillhabenAPI, KoinC
 			appendEncodedPathSegments("iad", query)
 		}.build()
 
-		val response = try {
-			httpClient
-				.withOptionalProxy(proxy)
-				.get(url)
-		} catch (ex: ClientRequestException) {
-			when (ex.response.status) {
-				HttpStatusCode.Forbidden -> throw WillhabenBlockedException()
-				else -> throw WillhabenRequestException(ex)
-			}
-		}
+		val response = httpClient
+			.withOptionalProxy(proxy)
+			.get(url)
+
+		if (response.status.isBlocked()) throw WillhabenBlockedException()
 
 		val props = response.parseNextPageProps(json)
 		val searchResults = props

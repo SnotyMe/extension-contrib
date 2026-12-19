@@ -6,8 +6,10 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import kotlinx.coroutines.runBlocking
+import me.snoty.utils.http.permittedStatusCodes
 
 const val WILLHABEN_HOST = "www.willhaben.at"
+const val WILLHABEN_SSO_HOST = "sso.willhaben.at"
 const val LOGIN_URL = "https://$WILLHABEN_HOST/iad/myprofile/login"
 const val WISHLIST_PATH = "/iad/myprofile/myfindings"
 
@@ -35,10 +37,18 @@ suspend fun HttpClient.getAuthenticated(url: String, credentials: WillhabenCrede
 			}.forEach { cookie -> storage.addCookie(cookie.domain!!, cookie) }
 		}
 	}
+
 }.run {
 	val url = URLBuilder(LOGIN_URL).apply {
 		parameters["r"] = url
 	}.build()
 
-	return get(url)
+	val response = get(url) {
+		// explicitly handled by the caller
+		permittedStatusCodes = expiredStatusCodes + blockedStatusCodes
+	}
+
+	if (response.request.url.host == WILLHABEN_SSO_HOST) throw WillhabenLoginException()
+
+	response
 }
