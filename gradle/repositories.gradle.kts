@@ -1,12 +1,12 @@
 dependencyResolutionManagement {
 	repositories {
 		mavenCentral()
-		maven("https://maven.snoty.me/releases")
+		mavenLocal()
 		gradlePluginPortal()
 	}
 	versionCatalogs {
-		create("snoty") {
-			from("me.snoty:versions:0.11.0")
+		create("snotyLibs") {
+			from("me.snoty:versions:0.12.0-SNAPSHOT")
 		}
 	}
 }

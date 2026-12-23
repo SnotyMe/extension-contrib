@@ -7,7 +7,7 @@ import me.snoty.node.NodeHandleContext
 import me.snoty.node.NodeHandler
 import me.snoty.node.NodeWithSettings
 import me.snoty.node.RegisterNode
-import me.snoty.node.getConfig
+import me.snoty.node.getSettings
 import me.snoty.node.metadata.NodeStereotype
 import org.koin.core.annotation.Single
 
@@ -22,7 +22,7 @@ import org.koin.core.annotation.Single
 class StudylyNodeHandler(private val api: StudylyAPI) : NodeHandler {
 	context(ctx: NodeHandleContext)
 	override suspend fun process(node: NodeWithSettings, input: NodeInput): NodeOutput {
-		val settings = node.getConfig<StudylySettings>()
+		val settings = node.getSettings<StudylySettings>()
 		val items = api.getHomework(settings)
 
 		return iterableStructOutput(items)

@@ -1,7 +1,8 @@
-group = "me.snoty.contrib.node"
+group = "me.snoty.contrib.extension"
 version = "UNSET"
 
 subprojects {
+	group = "${rootProject.group}.${name}"
 	apply(plugin = "snoty.kotlin-conventions")
-	apply(plugin = "snoty.extension-conventions")
+	if (name != "utils") apply(plugin = "snoty.extension-conventions")
 }
